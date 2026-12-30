@@ -13,6 +13,14 @@ from playwright.sync_api import sync_playwright
 
 from config import PROFILE_DIR
 
+# LESSON: every browser sends a "User-Agent" saying what it is. Headless
+# Playwright says "HeadlessChrome", which bot protection blocks on sight.
+# We send the same string normal Chrome on a Mac sends.
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
 
 class Browser:
     def __init__(self, headless: bool = True):
@@ -20,7 +28,12 @@ class Browser:
         self.context = self._pw.chromium.launch_persistent_context(
             PROFILE_DIR,
             headless=headless,
+            channel="chromium",  # full Chromium (new headless mode), not the stripped "headless shell"
+            user_agent=USER_AGENT,
+            locale="en-IN",
+            timezone_id="Asia/Kolkata",
             viewport={"width": 1280, "height": 900},
+            args=["--disable-blink-features=AutomationControlled"],  # hides the "I'm automated" flag
         )
 
     def page_for(self, url: str):
@@ -30,6 +43,10 @@ class Browser:
                 return page
         page = self.context.new_page()
         page.goto(url, wait_until="domcontentloaded")
+        try:  # let the site finish its own startup requests (sets its cookies)
+            page.wait_for_load_state("networkidle", timeout=10_000)
+        except Exception:
+            pass
         return page
 
     def close(self):

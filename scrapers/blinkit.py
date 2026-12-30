@@ -28,11 +28,26 @@ async (args) => {
 """
 
 
+def _set_location(browser):
+    """Blinkit remembers your location in cookies (we saw gr_1_lat / gr_1_lon in
+    step 1). Setting them ourselves = choosing BITS Goa without clicking."""
+    cookies = {
+        "gr_1_lat": str(CAMPUS_LAT),
+        "gr_1_lon": str(CAMPUS_LON),
+        "gr_1_locality": "Goa",
+    }
+    browser.context.add_cookies(
+        [{"name": k, "value": v, "domain": "blinkit.com", "path": "/"} for k, v in cookies.items()]
+    )
+
+
 def search(browser, query: str, limit: int = 10) -> list[dict]:
+    _set_location(browser)
     page = browser.page_for(BASE)
     res = page.evaluate(_SEARCH_JS, {"q": quote(query), "lat": str(CAMPUS_LAT), "lon": str(CAMPUS_LON)})
     if res["status"] != 200:
-        raise RuntimeError(f"Blinkit search failed with HTTP {res['status']}")
+        snippet = res["body"][:300].replace("\n", " ")
+        raise RuntimeError(f"Blinkit search failed with HTTP {res['status']}: {snippet}")
 
     snippets = json.loads(res["body"]).get("response", {}).get("snippets", [])
     products = []
