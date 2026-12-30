@@ -3,3 +3,4 @@ browser_profile/
 __pycache__/
 .env
 .DS_Store
+debug/
