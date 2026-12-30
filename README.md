@@ -31,10 +31,8 @@ Python · Playwright · FastAPI (planned) · React (planned) · Cloudflare Tunne
 ## Run it
 
 ```bash
-python3 -m venv .venv
+./setup.sh                      # one time: makes .venv, installs Playwright + Chromium
 source .venv/bin/activate
-pip install -r requirements.txt
-playwright install chromium
 python try_search.py "red bull"
 ```
 
